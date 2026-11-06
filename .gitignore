@@ -218,3 +218,22 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# internal docs
+# docs/
+
+# Retain-AI additions
+.venv/
+backend/.venv/
+env/
+venv/
+.env
+backend/.env
+*.db
+*.sqlite
+*.sqlite3
+backend/database/*.db
+frontend/node_modules/
+frontend/dist/
+backend/app/ml/artifacts/
+*.joblib

@@ -1,0 +1,41 @@
+"""Configuration settings for Retain-AI backend."""
+from typing import List
+from pydantic_settings import BaseSettings, SettingsConfigDict
+import os
+
+
+class Settings(BaseSettings):
+    PROJECT_NAME: str = "Retain-AI"
+    VERSION: str = "0.1.0"
+    API_V1_STR: str = "/api"
+    SECRET_KEY: str = "retain_ai_insecure_development_secret_key_change_in_production"
+    ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7  # 7 days
+    
+    # Database URL: default SQLite inside backend/database/
+    DATABASE_URL: str = "sqlite:///./database/retain.db"
+    
+    # CORS Origins
+    CORS_ORIGINS: List[str] = [
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "http://localhost:8000",
+        "http://127.0.0.1:8000",
+    ]
+    
+    # Memory modeling parameters
+    DEFAULT_HALF_LIFE_HOURS: float = 72.0
+    DELAYED_RECALL_THRESHOLD: float = 0.70
+    ADMIN_EMAIL: str = "admin@retain.ai"
+
+    model_config = SettingsConfigDict(
+        env_file=(".env", "backend/.env"),
+        env_file_encoding="utf-8",
+        extra="ignore"
+    )
+
+
+settings = Settings()
+
