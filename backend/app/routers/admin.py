@@ -111,10 +111,19 @@ def export_research_data(
 
     # Format == csv (export the primary recall evaluations outcome table)
     output = io.StringIO()
+    default_headers = [
+        "participant_id", "test_id", "concept_name", "target_horizon_hours",
+        "actual_delay_hours", "scheduled_for", "completed_at", "total_questions",
+        "score", "recalled", "delay_gap_hours", "predicted_risk_score",
+        "predicted_recall_prob", "model_name", "model_version", "feature_snapshot"
+    ]
     if outcomes_data:
         writer = csv.DictWriter(output, fieldnames=list(outcomes_data[0].keys()))
         writer.writeheader()
         writer.writerows(outcomes_data)
+    else:
+        writer = csv.DictWriter(output, fieldnames=default_headers)
+        writer.writeheader()
 
     return Response(
         content=output.getvalue(),

@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import Navbar from './components/Navbar';
+import Sidebar from './components/Sidebar';
+import TopHeader from './components/TopHeader';
+import LandingPage from './pages/LandingPage';
 import AuthPage from './pages/AuthPage';
 import DashboardPage from './pages/DashboardPage';
 import CurriculumPage from './pages/CurriculumPage';
@@ -15,9 +17,16 @@ export default function App() {
   const [user, setUser] = useState(authStorage.getUser());
   const [token, setToken] = useState(authStorage.getToken());
   const [currentTab, setCurrentTab] = useState('dashboard');
+  const [authView, setAuthView] = useState('landing'); // 'landing' or 'auth'
   const [selectedConcept, setSelectedConcept] = useState(null);
   const [selectedRecallTest, setSelectedRecallTest] = useState(null);
+  const [queueCount, setQueueCount] = useState(7);
   const [loading, setLoading] = useState(true);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  // Global search & subject filter
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedSubject, setSelectedSubject] = useState('All');
 
   const checkAuth = async () => {
     const curToken = authStorage.getToken();
@@ -26,6 +35,10 @@ export default function App() {
         const u = await api.getMe();
         setUser(u);
         setToken(curToken);
+        // Load initial queue count for sidebar badge
+        api.getRevisionQueue().then((q) => {
+          if (q && q.length) setQueueCount(q.length);
+        }).catch(() => {});
       } catch (err) {
         setUser(null);
         setToken(null);
@@ -54,94 +67,122 @@ export default function App() {
     setUser(null);
     setToken(null);
     setCurrentTab('dashboard');
+    setAuthView('landing');
   };
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-950 flex items-center justify-center">
-        <div className="w-8 h-8 border-3 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
+      <div className="min-h-screen bg-[#F5F0E7] flex flex-col items-center justify-center gap-3">
+        <div className="w-9 h-9 border-3 border-[#263456] border-t-transparent rounded-full animate-spin"></div>
+        <p className="font-sans text-xs font-semibold text-[#68665E] tracking-wider uppercase">
+          Initializing RETAIN.AI System...
+        </p>
       </div>
     );
   }
 
-  // If not logged in, render the Auth page
+  // Unauthenticated experience: Editorial Landing Page + Onboarding/Login
   if (!token || !user) {
-    return <AuthPage onAuthSuccess={checkAuth} />;
+    if (authView === 'landing') {
+      return (
+        <LandingPage
+          onGetStarted={() => setAuthView('auth')}
+          onLogin={() => setAuthView('auth')}
+        />
+      );
+    }
+    return (
+      <AuthPage
+        onAuthSuccess={checkAuth}
+        onBackToHome={() => setAuthView('landing')}
+      />
+    );
   }
 
+  // Authenticated experience: Editorial Ivory Workspace
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
-      {/* Top Navigation */}
-      <Navbar
+    <div className="min-h-screen bg-[#F5F0E7] text-[#34332F] font-body antialiased flex flex-col selection:bg-[#EAE1D3] selection:text-[#263456]">
+      {/* Sidebar (Desktop Fixed + Mobile Off-Canvas Drawer) */}
+      <Sidebar
         currentTab={currentTab}
-        setCurrentTab={setCurrentTab}
+        setCurrentTab={(tab) => {
+          setCurrentTab(tab);
+          setMobileMenuOpen(false);
+        }}
         user={user}
         onLogout={handleLogout}
+        queueCount={queueCount}
+        mobileMenuOpen={mobileMenuOpen}
+        setMobileMenuOpen={setMobileMenuOpen}
       />
 
-      {/* Main Content Area */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {currentTab === 'dashboard' && (
-          <DashboardPage
-            setCurrentTab={setCurrentTab}
-            setSelectedConcept={setSelectedConcept}
-            setSelectedRecallTest={setSelectedRecallTest}
-          />
-        )}
+      {/* Top Header Bar */}
+      <TopHeader
+        user={user}
+        onLogout={handleLogout}
+        searchQuery={searchQuery}
+        setSearchQuery={setSearchQuery}
+        selectedSubject={selectedSubject}
+        setSelectedSubject={setSelectedSubject}
+        mobileMenuOpen={mobileMenuOpen}
+        setMobileMenuOpen={setMobileMenuOpen}
+      />
 
-        {currentTab === 'curriculum' && (
-          <CurriculumPage
-            setCurrentTab={setCurrentTab}
-            setSelectedConcept={setSelectedConcept}
-          />
-        )}
+      {/* Main Content Workspace */}
+      <div className="pl-0 lg:pl-72 flex-1 flex flex-col w-full min-w-0 overflow-x-hidden transition-all duration-200">
+        <main className="w-full pt-16 min-h-screen bg-[#F5F0E7] flex-1 min-w-0">
+          <div className="p-3.5 sm:p-5 md:p-6 max-w-[1400px] mx-auto w-full min-w-0">
+            {currentTab === 'dashboard' && (
+              <DashboardPage
+                setCurrentTab={setCurrentTab}
+                setSelectedConcept={setSelectedConcept}
+                setSelectedRecallTest={setSelectedRecallTest}
+              />
+            )}
 
-        {currentTab === 'quiz' && (
-          <QuizPage
-            concept={selectedConcept}
-            setCurrentTab={setCurrentTab}
-            setSelectedConcept={setSelectedConcept}
-          />
-        )}
+            {currentTab === 'curriculum' && (
+              <CurriculumPage
+                setCurrentTab={setCurrentTab}
+                setSelectedConcept={setSelectedConcept}
+              />
+            )}
 
-        {currentTab === 'queue' && (
-          <RevisionQueuePage
-            setCurrentTab={setCurrentTab}
-            setSelectedConcept={setSelectedConcept}
-          />
-        )}
+            {currentTab === 'quiz' && (
+              <QuizPage
+                concept={selectedConcept}
+                setCurrentTab={setCurrentTab}
+                setSelectedConcept={setSelectedConcept}
+              />
+            )}
 
-        {currentTab === 'revision_session' && (
-          <RevisionSessionPage
-            concept={selectedConcept}
-            setCurrentTab={setCurrentTab}
-          />
-        )}
+            {currentTab === 'queue' && (
+              <RevisionQueuePage
+                setCurrentTab={setCurrentTab}
+                setSelectedConcept={setSelectedConcept}
+              />
+            )}
 
-        {currentTab === 'recall' && (
-          <DelayedRecallPage
-            selectedTest={selectedRecallTest}
-            setSelectedTest={setSelectedRecallTest}
-            setCurrentTab={setCurrentTab}
-          />
-        )}
+            {currentTab === 'revision_session' && (
+              <RevisionSessionPage
+                concept={selectedConcept}
+                setCurrentTab={setCurrentTab}
+              />
+            )}
 
-        {currentTab === 'analytics' && <AnalyticsPage />}
+            {currentTab === 'recall' && (
+              <DelayedRecallPage
+                selectedTest={selectedRecallTest}
+                setSelectedTest={setSelectedRecallTest}
+                setCurrentTab={setCurrentTab}
+              />
+            )}
 
-        {currentTab === 'admin' && <AdminExportPage />}
-      </main>
+            {currentTab === 'analytics' && <AnalyticsPage />}
 
-      {/* Minimal Footer */}
-      <footer className="border-t border-slate-900 bg-slate-950/80 py-6 text-center text-xs text-slate-500">
-        <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
-          <p>
-            RETAIN.AI — Personalized Learning Retention & Forgetting Risk Evaluation
-          </p>
-          <p className="font-mono text-[11px] text-slate-600">
-            FastAPI + Vite React + Half-Life Decay Model v1.0
-          </p>
-        </div>
-      </footer>
+            {currentTab === 'admin' && <AdminExportPage />}
+          </div>
+        </main>
+      </div>
     </div>
   );
 }
