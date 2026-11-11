@@ -1,71 +1,126 @@
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%231e293b'/><text y='.75em' x='50%' text-anchor='middle' font-size='60' fill='%2338bdf8' font-family='monospace' font-weight='bold'>R</text></svg>" />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23263456'/><text y='.74em' x='50%' text-anchor='middle' font-size='60' fill='%23FFFCF6' font-family='sans-serif' font-weight='bold'>R</text></svg>" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>RETAIN-AI — Cognitive Retention & Forgetting Risk Workbench</title>
+    <title>RETAIN.AI — Personalized Learning & Retention Workbench</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
+    
     <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
     <script>
       tailwind.config = {
         darkMode: 'class',
         theme: {
           extend: {
             colors: {
-              slate: {
-                850: '#141d2e',
-                925: '#0b111e',
-                950: '#070b13',
-              },
-              workbench: {
-                bg: '#070b13',
-                card: '#0c1322',
-                border: '#1b263b',
-                hover: '#22314d',
-                primary: '#3b82f6',
-                accent: '#0ea5e9',
-              }
+              "ivory-bg": "#F5F0E7",
+              "soft-cream": "#FFFCF6",
+              "sand-beige": "#EAE1D3",
+              "sand-dark": "#DCD0C0",
+              "deep-indigo": "#263456",
+              "deep-indigo-light": "#34446e",
+              "indigo-night": "#18233C",
+              "muted-blue": "#7785A8",
+              "terracotta": "#C18A63",
+              "terracotta-soft": "#F8EFEA",
+              "terracotta-border": "#EACFB9",
+              "sage": "#718777",
+              "sage-soft": "#EEF3F0",
+              "sage-border": "#CADBCF",
+              "amber-moderate": "#D99B4B",
+              "dusty-lavender": "#B6A4C9",
+              "dark-charcoal": "#34332F",
+              "charcoal": "#34332F",
+              "charcoal-muted": "#68665E",
+              "body-text": "#34332F",
+              "muted-text": "#68665E",
+              "border-sand": "#EAE1D3",
+              "border-beige": "#EAE1D3",
+              "card": "#FFFCF6",
+              "card-surface": "#FFFCF6",
+              "surface": "#F5F0E7",
+              "surface-bright": "#FDF9F2",
+              "surface-container": "#ECE5D8",
+              "surface-container-high": "#E5DDCF",
+              "surface-container-highest": "#E6E2DC",
+              "surface-container-low": "#FAF6EF",
+              "surface-container-lowest": "#FFFFFF",
+              "primary": "#263456",
+              "primary-container": "#263456",
+              "on-primary": "#FFFFFF",
+              "on-primary-container": "#8f9dc5",
+              "secondary": "#505e7f",
+              "secondary-container": "#c9d7fd",
+              "on-secondary": "#FFFFFF",
+              "tertiary": "#261a37",
+              "error": "#BA1A1A",
+              "error-container": "#FFDAD6",
+              "on-error": "#FFFFFF",
+              "on-error-container": "#93000A",
+              "on-surface": "#34332F",
+              "on-surface-variant": "#68665E"
             },
             fontFamily: {
-              sans: ['Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif],
-              mono: ['JetBrains Mono', 'Fira Code', 'Menlo', 'monospace'],
+              "editorial": ["Cormorant Garamond", "Georgia", "serif"],
+              "serif": ["Cormorant Garamond", "Georgia", "serif"],
+              "headline": ["DM Sans", "sans-serif"],
+              "display": ["DM Sans", "sans-serif"],
+              "sans": ["DM Sans", "Inter", "sans-serif"],
+              "body": ["Inter", "sans-serif"],
+              "mono": ["JetBrains Mono", "monospace"]
             }
           }
         }
       }
     </script>
-    <!-- Inter & JetBrains Mono Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <style>
-      body {
-        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-        background-color: #070b13;
-        color: #f1f5f9;
+      @layer base {
+        html, body {
+          margin: 0;
+          padding: 0;
+          background-color: #F5F0E7;
+          color: #34332F;
+          font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
       }
-      code, pre, .font-mono {
-        font-family: 'JetBrains Mono', monospace;
+      .font-editorial {
+        font-family: 'Cormorant Garamond', Georgia, serif;
       }
-      /* Clean scientific scrollbar */
+      .font-sans-headline {
+        font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      }
+      .material-symbols-outlined {
+        font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        display: inline-block;
+        vertical-align: middle;
+        line-height: 1;
+      }
+      /* Clean subtle scrollbar */
       ::-webkit-scrollbar {
         width: 6px;
         height: 6px;
       }
       ::-webkit-scrollbar-track {
-        background: #070b13;
+        background: #F5F0E7;
       }
       ::-webkit-scrollbar-thumb {
-        background: #1e293b;
-        border-radius: 3px;
+        background: #DCD0C0;
+        border-radius: 9999px;
       }
       ::-webkit-scrollbar-thumb:hover {
-        background: #334155;
+        background: #C18A63;
       }
     </style>
   </head>
-  <body class="bg-slate-950 text-slate-100 min-h-screen antialiased selection:bg-blue-600 selection:text-white">
+  <body class="bg-[#F5F0E7] text-[#34332F] font-body min-h-screen antialiased selection:bg-[#EAE1D3] selection:text-[#263456]">
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

@@ -131,6 +131,15 @@ def seed_database():
                         "difficulty": 3,
                         "questions": [
                             {
+                                "prompt": "Consider a circular wire loop of radius R carrying a steady current I. According to the Biot-Savart Law, how does the magnitude of the magnetic field B at the exact center of the loop vary with respect to the radius R?",
+                                "option_a": "Inversely proportional to R (B ∝ 1/R)",
+                                "option_b": "Inversely proportional to R squared (B ∝ 1/R²)",
+                                "option_c": "Directly proportional to R (B ∝ R)",
+                                "option_d": "Independent of R (B ∝ R⁰)",
+                                "correct": "A",
+                                "explanation": "By applying the Biot-Savart differential equation dB = (μ₀ / 4π) · (I dℓ × r̂) / r² and integrating around the closed circular loop of radius R, the field at the center is B = μ₀I / (2R), demonstrating inverse proportionality to R."
+                            },
+                            {
                                 "prompt": "A particle with charge q moves with velocity v in a uniform magnetic field B. What is the magnetic force F acting on it?",
                                 "option_a": "F = q * (v · B)",
                                 "option_b": "F = q * (v × B)",
