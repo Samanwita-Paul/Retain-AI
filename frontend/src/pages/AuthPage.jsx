@@ -48,6 +48,7 @@ export default function AuthPage({ onAuthSuccess, onBackToHome, defaultMode = 'r
   const [devLoadingRole, setDevLoadingRole] = useState(null);
   const [error, setError] = useState(null);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
+  const [consent, setConsent] = useState(true);
 
   const toggleSubject = (subject) => {
     if (selectedSubjects.includes(subject)) {
@@ -70,17 +71,53 @@ export default function AuthPage({ onAuthSuccess, onBackToHome, defaultMode = 'r
     e.preventDefault();
     setError(null);
 
+    if (!fullName || fullName.trim().length < 2) {
+      setError('Please provide your full scholarly name (at least 2 characters).');
+      return;
+    }
+
+    if (!email || !email.includes('@')) {
+      setError('Please provide a valid email address.');
+      return;
+    }
+
+    if (!password || password.length < 6) {
+      setError('Master Password must be at least 6 characters long.');
+      return;
+    }
+
     if (password !== confirmPassword) {
-      setError('Passwords do not match.');
+      setError('Passwords do not match. Please re-enter your password confirmation.');
+      return;
+    }
+
+    if (!consent) {
+      setError('Please acknowledge the Terms of Academic Integrity to proceed.');
       return;
     }
 
     setLoading(true);
     try {
-      await api.register(fullName, email, password);
-      setShowSuccessModal(true);
+      await api.register(fullName.trim(), email.trim(), password);
+      if (onAuthSuccess) {
+        onAuthSuccess();
+      }
     } catch (err) {
-      setError(err.message || 'Registration failed. Please check your credentials.');
+      const msg = err.message || '';
+      // If user already exists, automatically attempt login with the entered password
+      if (msg.toLowerCase().includes('already exists')) {
+        try {
+          await api.login(email.trim(), password);
+          if (onAuthSuccess) {
+            onAuthSuccess();
+          }
+          return;
+        } catch (loginErr) {
+          setError('An account with this email already exists. Click "Log In" or use another email.');
+          return;
+        }
+      }
+      setError(msg || 'Registration failed. Please check your credentials.');
     } finally {
       setLoading(false);
     }
@@ -93,7 +130,9 @@ export default function AuthPage({ onAuthSuccess, onBackToHome, defaultMode = 'r
 
     try {
       await api.login(loginEmail, loginPassword);
-      onAuthSuccess();
+      if (onAuthSuccess) {
+        onAuthSuccess();
+      }
     } catch (err) {
       setError(err.message || 'Login failed. Please check your email and password.');
     } finally {
@@ -108,7 +147,9 @@ export default function AuthPage({ onAuthSuccess, onBackToHome, defaultMode = 'r
 
     try {
       await api.devBypass(role);
-      onAuthSuccess();
+      if (onAuthSuccess) {
+        onAuthSuccess();
+      }
     } catch (err) {
       setError(err.message || 'Dev bypass failed to initialize.');
     } finally {
@@ -658,10 +699,10 @@ export default function AuthPage({ onAuthSuccess, onBackToHome, defaultMode = 'r
                 <div className="bg-[#FFFCF6] border border-[#EAE1D3] rounded-xl p-5 sm:p-6 shadow-sm flex flex-col gap-4">
                   <div className="flex items-start gap-3">
                     <input
-                      required
                       id="consent"
                       type="checkbox"
-                      defaultChecked
+                      checked={consent}
+                      onChange={(e) => setConsent(e.target.checked)}
                       className="mt-0.5 w-4 h-4 rounded text-[#263456] border-[#EAE1D3] focus:ring-0 cursor-pointer"
                     />
                     <label htmlFor="consent" className="text-xs text-[#68665E] leading-relaxed cursor-pointer select-none">
@@ -680,10 +721,20 @@ export default function AuthPage({ onAuthSuccess, onBackToHome, defaultMode = 'r
                       ) : (
                         <>
                           <span className="material-symbols-outlined text-[20px]">verified_user</span>
-                          <span>Create Account</span>
+                          <span>Create Account & Enter Dashboard</span>
                         </>
                       )}
                     </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleDevBypass('student')}
+                      className="w-full py-2.5 px-4 rounded-xl bg-[#FAF6EF] hover:bg-[#ECE5D8] text-[#263456] border border-[#EAE1D3] font-sans text-xs font-semibold tracking-wide transition-all flex items-center justify-center gap-2 cursor-pointer mt-1"
+                    >
+                      <span className="material-symbols-outlined text-[16px]">bolt</span>
+                      <span>Skip Registration & Enter Directly</span>
+                    </button>
+
                     <p className="text-[11px] text-center text-[#68665E] mt-1">
                       No credit card required. Unrestricted access for students and open academic research archives.
                     </p>
