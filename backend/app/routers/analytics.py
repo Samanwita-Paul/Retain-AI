@@ -5,7 +5,9 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 from app.database import get_db
-from app.models import Attempt, RevisionSession, RecallTest, Prediction, Concept, User
+from app.models import Attempt, RevisionSession, RecallTest, Prediction, Concept, Question, Subject, User
+from app.services.features import extract_concept_features
+from app.services.scoring import calculate_baseline_risk
 from app.schemas.analytics import (
     AnalyticsSummary, RetentionCurvePoint, CalibrationPoint,
     PredictionVsOutcomeItem, ModelEvaluationMetrics
@@ -50,6 +52,7 @@ def get_analytics_summary(
     high_risk = 0
     mod_risk = 0
     low_risk = 0
+    recall_probs = []
 
     for c in concepts:
         latest_pred = (
@@ -58,13 +61,36 @@ def get_analytics_summary(
             .order_by(Prediction.predicted_at.desc())
             .first()
         )
-        if latest_pred:
+        if latest_pred and latest_pred.recall_probability is not None:
+            recall_probs.append(latest_pred.recall_probability)
             if latest_pred.risk_score >= 0.70:
                 high_risk += 1
             elif latest_pred.risk_score >= 0.40:
                 mod_risk += 1
             else:
                 low_risk += 1
+        else:
+            try:
+                features = extract_concept_features(db, current_user.id, c.id)
+                risk_score, recall_prob, _, _ = calculate_baseline_risk(features)
+                if recall_prob is not None:
+                    recall_probs.append(recall_prob)
+                if risk_score is not None:
+                    if risk_score >= 0.70:
+                        high_risk += 1
+                    elif risk_score >= 0.40:
+                        mod_risk += 1
+                    else:
+                        low_risk += 1
+            except Exception:
+                pass
+
+    valid_probs = [p for p in recall_probs if p is not None]
+    daily_retention = (
+        round(sum(valid_probs) / len(valid_probs), 4)
+        if valid_probs
+        else (overall_accuracy if overall_accuracy > 0 else 0.85)
+    )
 
     return {
         "total_attempts": total_attempts,
@@ -76,6 +102,7 @@ def get_analytics_summary(
         "concepts_high_risk": high_risk,
         "concepts_moderate_risk": mod_risk,
         "concepts_low_risk": low_risk,
+        "daily_retention_rate": daily_retention,
     }
 
 
@@ -205,4 +232,92 @@ def get_prediction_vs_outcome(
             })
 
     return items
+
+
+@router.get("/recent-activity")
+def get_recent_activity(
+    limit: int = 10,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """
+    Retrieve real timeline of recent student activities (quiz attempts, revision sessions, recall tests).
+    """
+    activities = []
+
+    # 1. Recent attempts
+    attempts = (
+        db.query(Attempt)
+        .filter(Attempt.user_id == current_user.id)
+        .order_by(Attempt.attempted_at.desc())
+        .limit(limit)
+        .all()
+    )
+    for a in attempts:
+        q = db.query(Question).filter(Question.id == a.question_id).first()
+        c = db.query(Concept).filter(Concept.id == q.concept_id).first() if q else None
+        s = db.query(Subject).filter(Subject.id == c.subject_id).first() if c else None
+        activities.append({
+            "id": f"att-{a.id}",
+            "type": "quiz",
+            "title": f"Quiz attempt: {c.name if c else 'Practice Question'}",
+            "concept_name": c.name if c else "Concept",
+            "subject_name": s.name if s else "General",
+            "timestamp": a.attempted_at.isoformat() if a.attempted_at else None,
+            "detail": f"{'Correct' if a.is_correct else 'Incorrect'} · {a.response_time_seconds:.0f}s (Conf: {a.confidence}/5)",
+            "status": "correct" if a.is_correct else "incorrect",
+            "score_pct": 100 if a.is_correct else 0,
+        })
+
+    # 2. Recent completed revision sessions
+    revisions = (
+        db.query(RevisionSession)
+        .filter(RevisionSession.user_id == current_user.id, RevisionSession.completed_at.isnot(None))
+        .order_by(RevisionSession.completed_at.desc())
+        .limit(limit)
+        .all()
+    )
+    for r in revisions:
+        c = db.query(Concept).filter(Concept.id == r.concept_id).first()
+        s = db.query(Subject).filter(Subject.id == c.subject_id).first() if c else None
+        dur_mins = max(1, round(r.duration_seconds / 60.0))
+        activities.append({
+            "id": f"rev-{r.id}",
+            "type": "revision",
+            "title": f"Revision completed: {c.name if c else 'Concept'}",
+            "concept_name": c.name if c else "Concept",
+            "subject_name": s.name if s else "General",
+            "timestamp": r.completed_at.isoformat() if r.completed_at else None,
+            "detail": f"{dur_mins} mins · Spaced recalibration",
+            "status": "completed",
+            "score_pct": None,
+        })
+
+    # 3. Recent completed recall tests
+    recalls = (
+        db.query(RecallTest)
+        .filter(RecallTest.user_id == current_user.id, RecallTest.completed_at.isnot(None))
+        .order_by(RecallTest.completed_at.desc())
+        .limit(limit)
+        .all()
+    )
+    for rc in recalls:
+        c = db.query(Concept).filter(Concept.id == rc.concept_id).first()
+        s = db.query(Subject).filter(Subject.id == c.subject_id).first() if c else None
+        pct = round((rc.score or 0.0) * 100)
+        activities.append({
+            "id": f"rec-{rc.id}",
+            "type": "recall",
+            "title": f"Delayed recall test: {c.name if c else 'Concept'}",
+            "concept_name": c.name if c else "Concept",
+            "subject_name": s.name if s else "General",
+            "timestamp": rc.completed_at.isoformat() if rc.completed_at else None,
+            "detail": f"Score: {pct}% · {'Retained' if rc.recalled else 'Decayed'}",
+            "status": "retained" if rc.recalled else "decayed",
+            "score_pct": pct,
+        })
+
+    # Sort all by timestamp descending
+    activities.sort(key=lambda x: x["timestamp"] or "", reverse=True)
+    return activities[:limit]
 

@@ -1,8 +1,38 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { api } from '../services/api';
 
 export default function AuthPage({ onAuthSuccess, onBackToHome, defaultMode = 'register' }) {
-  const [mode, setMode] = useState(defaultMode); // 'register' or 'login'
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const initialMode =
+    location.pathname === '/login'
+      ? 'login'
+      : location.pathname === '/register'
+      ? 'register'
+      : defaultMode;
+
+  const [mode, setMode] = useState(initialMode);
+
+  useEffect(() => {
+    if (location.pathname === '/login') {
+      setMode('login');
+    } else if (location.pathname === '/register') {
+      setMode('register');
+    }
+  }, [location.pathname]);
+
+  const switchMode = (newMode) => {
+    setMode(newMode);
+    if (newMode === 'login') {
+      navigate('/login');
+    } else {
+      navigate('/register');
+    }
+  };
+
+  const handleBackHome = onBackToHome || (() => navigate('/'));
   const [academicTrack, setAcademicTrack] = useState('university'); // 'university' or 'school'
   
   // Registration form fields
@@ -17,7 +47,7 @@ export default function AuthPage({ onAuthSuccess, onBackToHome, defaultMode = 'r
   const [degree, setDegree] = useState('BTech / BE');
   const [department, setDepartment] = useState('Computer Science and Engineering');
   const [cohortYear, setCohortYear] = useState('3rd');
-  const [semester, setSemester] = useState('Semester 5 (Fall 2024)');
+  const [semester, setSemester] = useState('Semester 5');
   const [institution, setInstitution] = useState('Institute of Engineering & Science');
 
   // School Profile fields
@@ -50,6 +80,32 @@ export default function AuthPage({ onAuthSuccess, onBackToHome, defaultMode = 'r
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [consent, setConsent] = useState(true);
 
+  const errorRef = useRef(null);
+
+  const scrollToError = () => {
+    if (errorRef.current) {
+      errorRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  const showError = (message) => {
+    setError(message);
+    setTimeout(() => {
+      scrollToError();
+    }, 50);
+  };
+
+  useEffect(() => {
+    if (error) {
+      const timer = setTimeout(() => {
+        scrollToError();
+      }, 50);
+      return () => clearTimeout(timer);
+    }
+  }, [error]);
+
   const toggleSubject = (subject) => {
     if (selectedSubjects.includes(subject)) {
       setSelectedSubjects(selectedSubjects.filter(s => s !== subject));
@@ -72,27 +128,27 @@ export default function AuthPage({ onAuthSuccess, onBackToHome, defaultMode = 'r
     setError(null);
 
     if (!fullName || fullName.trim().length < 2) {
-      setError('Please provide your full scholarly name (at least 2 characters).');
+      showError('Please provide your full scholarly name (at least 2 characters).');
       return;
     }
 
     if (!email || !email.includes('@')) {
-      setError('Please provide a valid email address.');
+      showError('Please provide a valid email address.');
       return;
     }
 
     if (!password || password.length < 6) {
-      setError('Master Password must be at least 6 characters long.');
+      showError('Master Password must be at least 6 characters long.');
       return;
     }
 
     if (password !== confirmPassword) {
-      setError('Passwords do not match. Please re-enter your password confirmation.');
+      showError('Passwords do not match. Please re-enter your password confirmation.');
       return;
     }
 
     if (!consent) {
-      setError('Please acknowledge the Terms of Academic Integrity to proceed.');
+      showError('Please acknowledge the Terms of Academic Integrity to proceed.');
       return;
     }
 
@@ -102,6 +158,7 @@ export default function AuthPage({ onAuthSuccess, onBackToHome, defaultMode = 'r
       if (onAuthSuccess) {
         onAuthSuccess();
       }
+      navigate('/dashboard');
     } catch (err) {
       const msg = err.message || '';
       // If user already exists, automatically attempt login with the entered password
@@ -111,13 +168,14 @@ export default function AuthPage({ onAuthSuccess, onBackToHome, defaultMode = 'r
           if (onAuthSuccess) {
             onAuthSuccess();
           }
+          navigate('/dashboard');
           return;
         } catch (loginErr) {
-          setError('An account with this email already exists. Click "Log In" or use another email.');
+          showError('An account with this email already exists. Click "Log In" or use another email.');
           return;
         }
       }
-      setError(msg || 'Registration failed. Please check your credentials.');
+      showError(msg || 'Registration failed. Please check your credentials.');
     } finally {
       setLoading(false);
     }
@@ -133,8 +191,9 @@ export default function AuthPage({ onAuthSuccess, onBackToHome, defaultMode = 'r
       if (onAuthSuccess) {
         onAuthSuccess();
       }
+      navigate('/dashboard');
     } catch (err) {
-      setError(err.message || 'Login failed. Please check your email and password.');
+      showError(err.message || 'Login failed. Please check your email and password.');
     } finally {
       setLoading(false);
     }
@@ -150,8 +209,9 @@ export default function AuthPage({ onAuthSuccess, onBackToHome, defaultMode = 'r
       if (onAuthSuccess) {
         onAuthSuccess();
       }
+      navigate('/dashboard');
     } catch (err) {
-      setError(err.message || 'Dev bypass failed to initialize.');
+      showError(err.message || 'Dev bypass failed to initialize.');
     } finally {
       setLoading(false);
       setDevLoadingRole(null);
@@ -164,7 +224,7 @@ export default function AuthPage({ onAuthSuccess, onBackToHome, defaultMode = 'r
         <div className="flex flex-col w-full">
           {/* Top Brand Header */}
           <header className="flex items-center justify-between py-6 px-1">
-            <div className="flex items-center gap-3 cursor-pointer" onClick={onBackToHome}>
+            <div className="flex items-center gap-3 cursor-pointer" onClick={handleBackHome}>
               <div className="w-9 h-9 rounded-xl bg-[#263456] flex items-center justify-center text-[#FFFFFF] font-sans font-bold text-lg shadow-sm">
                 R
               </div>
@@ -175,15 +235,13 @@ export default function AuthPage({ onAuthSuccess, onBackToHome, defaultMode = 'r
             </div>
 
             <div className="flex items-center gap-3">
-              {onBackToHome && (
-                <button
-                  onClick={onBackToHome}
-                  className="text-xs text-[#505E7F] hover:text-[#263456] transition-colors flex items-center gap-1 font-medium"
-                >
-                  <span className="material-symbols-outlined text-[16px]">home</span>
-                  <span className="hidden sm:inline">Home</span>
-                </button>
-              )}
+              <button
+                onClick={handleBackHome}
+                className="text-xs text-[#505E7F] hover:text-[#263456] transition-colors flex items-center gap-1 font-medium cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[16px]">home</span>
+                <span className="hidden sm:inline">Home</span>
+              </button>
               <div className="flex items-center gap-2 text-xs font-sans">
                 <span className="text-[#68665E] hidden sm:inline">
                   {mode === 'register' ? 'Already registered?' : 'Need an account?'}
@@ -192,7 +250,7 @@ export default function AuthPage({ onAuthSuccess, onBackToHome, defaultMode = 'r
                   type="button"
                   onClick={() => {
                     setError(null);
-                    setMode(mode === 'register' ? 'login' : 'register');
+                    switchMode(mode === 'register' ? 'login' : 'register');
                   }}
                   className="text-[#263456] font-semibold hover:underline flex items-center gap-0.5 cursor-pointer"
                 >
@@ -206,12 +264,11 @@ export default function AuthPage({ onAuthSuccess, onBackToHome, defaultMode = 'r
           {/* Quick Demo Access / Dev Bypass Banner */}
           <div className="mb-6 p-4 rounded-xl bg-[#FFFCF6] border border-[#EAE1D3] shadow-sm">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-[11px] font-sans uppercase tracking-wider text-[#263456] font-bold flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-[#718777] animate-pulse"></span>
-                <span>Fast Track / Demonstration Access</span>
+              <span className="text-[11px] font-sans uppercase tracking-wider text-[#263456] font-bold">
+                Demonstration & Fast Track Access
               </span>
               <span className="text-[10px] font-sans px-2 py-0.5 rounded bg-[#EAE1D3] text-[#263456] font-semibold">
-                Instant Evaluation
+                Instant Access
               </span>
             </div>
             <p className="text-xs text-[#68665E] mb-3 leading-relaxed">
@@ -252,28 +309,34 @@ export default function AuthPage({ onAuthSuccess, onBackToHome, defaultMode = 'r
             </div>
           </div>
 
-          {/* Error Banner */}
-          {error && (
-            <div className="mb-6 p-4 rounded-xl bg-[#FFDAD6] border border-[#BA1A1A]/30 text-[#BA1A1A] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs shadow-xs">
-              <div className="flex items-start gap-2.5">
-                <span className="material-symbols-outlined text-[18px] shrink-0 mt-0.5">error</span>
-                <span className="leading-relaxed font-medium">{error}</span>
+          {/* Error Banner Container */}
+          <div ref={errorRef} className="scroll-mt-8">
+            {error && (
+              <div
+                role="alert"
+                aria-live="assertive"
+                className="mb-6 p-4 rounded-xl bg-[#FFDAD6] border border-[#BA1A1A]/30 text-[#BA1A1A] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs shadow-xs"
+              >
+                <div className="flex items-start gap-2.5">
+                  <span className="material-symbols-outlined text-[18px] shrink-0 mt-0.5">error</span>
+                  <span className="leading-relaxed font-medium">{error}</span>
+                </div>
+                {error.toLowerCase().includes('already exists') && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLoginEmail(email);
+                      switchMode('login');
+                      setError(null);
+                    }}
+                    className="px-3 py-1.5 rounded-lg bg-[#BA1A1A] hover:bg-[#93000A] text-white font-semibold text-xs shrink-0 transition-colors cursor-pointer self-start sm:self-center"
+                  >
+                    Log In With This Email →
+                  </button>
+                )}
               </div>
-              {error.toLowerCase().includes('already exists') && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setLoginEmail(email);
-                    setMode('login');
-                    setError(null);
-                  }}
-                  className="px-3 py-1.5 rounded-lg bg-[#BA1A1A] hover:bg-[#93000A] text-white font-semibold text-xs shrink-0 transition-colors cursor-pointer self-start sm:self-center"
-                >
-                  Log In With This Email →
-                </button>
-              )}
-            </div>
-          )}
+            )}
+          </div>
 
           {mode === 'register' ? (
             <>
@@ -563,10 +626,14 @@ export default function AuthPage({ onAuthSuccess, onBackToHome, defaultMode = 'r
                             onChange={(e) => setSemester(e.target.value)}
                             className="w-full bg-[#FDF9F2] border border-[#EAE1D3] rounded-lg px-3 py-2 text-[#34332F] text-xs focus:outline-none"
                           >
-                            <option>Semester 5 (Fall 2024)</option>
-                            <option>Semester 6 (Spring 2025)</option>
-                            <option>Semester 7 (Fall 2025)</option>
-                            <option>Semester 8 (Spring 2026)</option>
+                            <option>Semester 1</option>
+                            <option>Semester 2</option>
+                            <option>Semester 3</option>
+                            <option>Semester 4</option>
+                            <option>Semester 5</option>
+                            <option>Semester 6</option>
+                            <option>Semester 7</option>
+                            <option>Semester 8</option>
                           </select>
                         </div>
                       </div>
@@ -816,13 +883,10 @@ export default function AuthPage({ onAuthSuccess, onBackToHome, defaultMode = 'r
           {/* Micro Archival Footer */}
           <footer className="py-8 flex flex-col items-center justify-center gap-2 text-center text-[#505E7F] text-xs">
             <div className="flex items-center gap-3 text-[#68665E]">
-              <span>RETAIN.AI Protocol v3.8</span>
+              <span>RETAIN.AI Learning Platform</span>
               <span>•</span>
-              <span>Spaced Repetition System</span>
-              <span>•</span>
-              <span>W3C Compliant</span>
+              <span>Spaced Retention System</span>
             </div>
-            <p className="text-[#505E7F]/80">Refined for cognitive stability, distraction-free retention, and academic inquiry.</p>
           </footer>
         </div>
       </main>
@@ -834,9 +898,9 @@ export default function AuthPage({ onAuthSuccess, onBackToHome, defaultMode = 'r
             <div className="w-14 h-14 rounded-full bg-[#EEF3F0] text-[#718777] border border-[#718777]/20 flex items-center justify-center mb-4">
               <span className="material-symbols-outlined text-[32px]">task_alt</span>
             </div>
-            <h3 className="font-editorial text-2xl text-[#263456] mb-1">Dossier Initialised!</h3>
+            <h3 className="font-editorial text-2xl text-[#263456] mb-1">Account Ready</h3>
             <p className="text-xs text-[#68665E] mb-6 leading-relaxed">
-              Welcome to RETAIN.AI, {fullName.split(' ')[0]}. Your {selectedSubjects.length} selected study decks have been mapped to Ebbinghaus recall algorithms.
+              Welcome to RETAIN.AI, {fullName.split(' ')[0]}. Your {selectedSubjects.length} selected subjects have been mapped to adaptive recall schedules.
             </p>
             <div className="w-full flex flex-col gap-2.5">
               <button

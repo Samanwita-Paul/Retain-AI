@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="scroll-smooth">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23263456'/><text y='.74em' x='50%' text-anchor='middle' font-size='60' fill='%23FFFCF6' font-family='sans-serif' font-weight='bold'>R</text></svg>" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>RETAIN.AI — Personalized Learning & Retention Workbench</title>
+    <title>RETAIN.AI</title>
     
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -83,13 +83,23 @@
     </script>
     <style>
       @layer base {
+        html {
+          scroll-behavior: smooth;
+        }
         html, body {
           margin: 0;
           padding: 0;
           background-color: #F5F0E7;
           color: #34332F;
           font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+          overflow-x: hidden;
+          width: 100%;
+          max-width: 100vw;
         }
+      }
+      /* Smooth scrolling offset for fixed header */
+      section[id] {
+        scroll-margin-top: 5.5rem;
       }
       .font-editorial {
         font-family: 'Cormorant Garamond', Georgia, serif;

@@ -6,6 +6,17 @@ from app.schemas.revision import RevisionStart, RevisionComplete, RevisionSessio
 from app.schemas.recall import RecallSchedule, RecallSubmit, RecallTestResponse
 from app.schemas.prediction import PredictionResponse, RevisionQueueItem
 from app.schemas.analytics import AnalyticsSummary, RetentionCurvePoint, CalibrationPoint, PredictionVsOutcomeItem, ModelEvaluationMetrics
+from app.schemas.ai_coach import (
+    AICoachSessionCreate,
+    AICoachSessionResponse,
+    AICoachSessionListItem,
+    AICoachMessageCreate,
+    AICoachMessageResponse,
+    AIPracticeGenerateRequest,
+    AIPracticeAnswerSubmit,
+    AIPracticeQuestionResponse,
+    AICoachSessionComplete,
+)
 
 __all__ = [
     "UserRegister",
@@ -30,5 +41,14 @@ __all__ = [
     "CalibrationPoint",
     "PredictionVsOutcomeItem",
     "ModelEvaluationMetrics",
+    "AICoachSessionCreate",
+    "AICoachSessionResponse",
+    "AICoachSessionListItem",
+    "AICoachMessageCreate",
+    "AICoachMessageResponse",
+    "AIPracticeGenerateRequest",
+    "AIPracticeAnswerSubmit",
+    "AIPracticeQuestionResponse",
+    "AICoachSessionComplete",
 ]
 

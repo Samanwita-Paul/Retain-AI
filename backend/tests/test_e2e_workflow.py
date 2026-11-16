@@ -173,3 +173,24 @@ def test_e2e_analytics_and_admin_export(client, auth_headers, admin_headers, tes
     assert csv_export.status_code == 200
     assert "text/csv" in csv_export.headers.get("content-type", "")
     assert "participant_id" in csv_export.text
+
+
+def test_e2e_recent_activity_and_subjects(client, auth_headers, test_curriculum):
+    """Verifies subjects listing and dynamic recent activity stream."""
+    # 1. Subjects list
+    subs_resp = client.get("/api/subjects", headers=auth_headers)
+    assert subs_resp.status_code == 200
+    subjects = subs_resp.json()
+    assert len(subjects) >= 1
+    assert "concepts" in subjects[0]
+
+    # 2. Dynamic recent activity stream
+    act_resp = client.get("/api/analytics/recent-activity?limit=5", headers=auth_headers)
+    assert act_resp.status_code == 200
+    activities = act_resp.json()
+    assert isinstance(activities, list)
+    for act in activities:
+        assert "id" in act
+        assert "type" in act
+        assert "title" in act
+        assert "timestamp" in act

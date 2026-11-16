@@ -3,7 +3,7 @@
 **Author:** Samanwita Paul  
 **Academic Role:** BTech 2nd Year Computer Science & Engineering  
 **Project:** RETAIN.AI (Cognitive Retention & Intelligent Spaced-Revision System)  
-**Report Generation Timestamp:** `2026-11-06 13:46:09 UTC`  
+**Report Generation Timestamp:** `2026-11-16 19:53:47 UTC`  
 **Dataset Provenance:** Controlled Empirical Pilot Protocol (`retain.db`, De-Identified Cohort)  
 
 ---
@@ -26,15 +26,16 @@ The pilot cohort was conducted with six enrolled participants engaging with curr
 
 | Metric Category | Observed Pilot Parameter | Specification / Methodological Target |
 | :--- | :--- | :--- |
-| **Enrolled Cohort Size** | 1 Students (`P_001` - `P_006`) | Controlled Feasibility Study Group |
-| **Knowledge Taxonomy** | 3 Subjects, 3 Core Concepts | Appendix A Standardized Syllabus |
-| **Question Attempts Logged** | 13 Individual Probe Events | Likert Confidence (1–5) + Response Chronometer |
-| **Overall Practice Accuracy** | 61.5% Correct Responses | Initial Acquisition Phase |
-| **Mean Response Latency** | 25.62 Seconds / Item | Monitored for Automaticity vs Hesitation |
-| **Controlled Revision Sessions**| 2 Active Sessions (55.0 min total) | Precision Stopwatch + Structured Notes |
-| **Scheduled Recall Probes** | 2 Verified Delayed Assessments | Target Horizons: 24h, 48h, 72h, 168h |
-| **Completed Recall Probes** | 1 Probes Met Protocol | Evaluated at $S \ge 70\%$ Threshold |
-| **Protocol Missingness Rate** | 50.0% | Explicitly Tracked (Zero Silent Forgetting Imputation) |
+| **Enrolled Cohort Size** | 6 Students (`P_001` - `P_006`) | Controlled Feasibility Study Group |
+| **Knowledge Taxonomy** | 4 Subjects, 4 Core Concepts | Appendix A Standardized Syllabus |
+| **Question Attempts Logged** | 67 Individual Probe Events | Likert Confidence (1–5) + Response Chronometer |
+| **Overall Practice Accuracy** | 65.7% Correct Responses | Initial Acquisition Phase |
+| **Mean Response Latency** | 13.55 Seconds / Item | Monitored for Automaticity vs Hesitation |
+| **Controlled Revision Sessions**| 129 Active Sessions (139.2 min total) | Precision Stopwatch + Structured Notes |
+| **Scheduled Recall Probes** | 3 Verified Delayed Assessments | Target Horizons: 24h, 48h, 72h, 168h |
+| **Completed Recall Probes** | 3 Probes Met Protocol | Evaluated at $S \ge 70\%$ Threshold |
+| **Empirical Retention Rate (≥ 70%)** | 0 / 3 (0.0%) | Ground Truth Benchmark Pass |
+| **Protocol Missingness Rate** | 0.0% | Explicitly Tracked (Zero Silent Forgetting Imputation) |
 
 ---
 

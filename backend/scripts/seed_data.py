@@ -245,6 +245,64 @@ def seed_database():
                         ]
                     }
                 ]
+            },
+            {
+                "subject": "Mathematics",
+                "description": "Calculus, linear algebra, discrete structures, and applied mathematics.",
+                "concepts": [
+                    {
+                        "name": "Definite Integration",
+                        "description": "Riemann sums, Fundamental Theorem of Calculus, integration by substitution, and area under curves.",
+                        "difficulty": 3,
+                        "questions": [
+                            {
+                                "prompt": "According to the Fundamental Theorem of Calculus Part 1, if F(x) = ∫[a to x] f(t) dt where f is continuous, what is F'(x)?",
+                                "option_a": "f(x)",
+                                "option_b": "F(x) - F(a)",
+                                "option_c": "f'(x)",
+                                "option_d": "f(x) - f(a)",
+                                "correct": "A",
+                                "explanation": "The Fundamental Theorem of Calculus Part 1 directly proves that the derivative of the accumulation function F(x) with respect to x equals the integrand f(x)."
+                            },
+                            {
+                                "prompt": "What is the value of the definite integral ∫[0 to π] sin(x) dx?",
+                                "option_a": "0",
+                                "option_b": "1",
+                                "option_c": "2",
+                                "option_d": "π",
+                                "correct": "C",
+                                "explanation": "[-cos(x)] from 0 to π = -cos(π) - (-cos(0)) = -(-1) - (-1) = 1 + 1 = 2."
+                            },
+                            {
+                                "prompt": "If a continuous function f(x) is odd (i.e. f(-x) = -f(x)), what is the value of ∫[-a to a] f(x) dx?",
+                                "option_a": "2 * ∫[0 to a] f(x) dx",
+                                "option_b": "0",
+                                "option_c": "a * f(a)",
+                                "option_d": "Undefined without explicit f(x)",
+                                "correct": "B",
+                                "explanation": "By symmetry, the signed areas of an odd function across symmetric limits [-a, a] cancel out identically to 0."
+                            },
+                            {
+                                "prompt": "When evaluating ∫[a to b] f(g(x)) * g'(x) dx by substitution with u = g(x), what are the transformed integration limits?",
+                                "option_a": "From g(a) to g(b)",
+                                "option_b": "From a to b unchanged",
+                                "option_c": "From g'(a) to g'(b)",
+                                "option_d": "From 0 to 1",
+                                "correct": "A",
+                                "explanation": "Under the u-substitution u = g(x) with du = g'(x) dx, the bounds transform into u(a) = g(a) and u(b) = g(b)."
+                            },
+                            {
+                                "prompt": "What does the definite integral ∫[a to b] |f(x) - g(x)| dx represent geometrically?",
+                                "option_a": "The net signed area between the curves",
+                                "option_b": "The total physical area enclosed between the two curves from x = a to x = b",
+                                "option_c": "The perimeter of the region",
+                                "option_d": "The centroid of the region",
+                                "correct": "B",
+                                "explanation": "The absolute difference ensures the integrand is non-negative everywhere, yielding the total physical geometric area between curves."
+                            }
+                        ]
+                    }
+                ]
             }
         ]
 
@@ -303,6 +361,46 @@ def seed_database():
         
         # Check if student already has attempts
         existing_attempts = db.query(Attempt).filter(Attempt.user_id == student.id).count()
+        if existing_attempts > 0:
+            math_c = created_concepts.get("Definite Integration")
+            if math_c:
+                math_q_ids = [q.id for q in created_questions.get("Definite Integration", [])]
+                math_attempts_count = db.query(Attempt).filter(Attempt.user_id == student.id, Attempt.question_id.in_(math_q_ids)).count() if math_q_ids else 0
+                if math_attempts_count == 0 and math_q_ids:
+                    math_qs = created_questions.get("Definite Integration", [])
+                    t_math_learn = now - timedelta(days=2)
+                    for i, q in enumerate(math_qs[:4]):
+                        db.add(Attempt(
+                            user_id=student.id,
+                            question_id=q.id,
+                            selected_option=q.correct_option if i < 3 else "B",
+                            is_correct=True if i < 3 else (q.correct_option == "B"),
+                            response_time_seconds=18.0 + i * 2.5,
+                            confidence=4 if i < 3 else 3,
+                            attempt_type="practice",
+                            attempted_at=t_math_learn + timedelta(minutes=i * 4)
+                        ))
+                    db.add(RevisionSession(
+                        user_id=student.id,
+                        concept_id=math_c.id,
+                        started_at=now - timedelta(days=1, minutes=20),
+                        completed_at=now - timedelta(days=1),
+                        duration_seconds=1200.0,
+                        revision_type="concept_review",
+                        notes="Reviewed Fundamental Theorem of Calculus, u-substitution bounds, and symmetry integrals."
+                    ))
+                    db.add(Prediction(
+                        user_id=student.id,
+                        concept_id=math_c.id,
+                        predicted_at=now - timedelta(days=1),
+                        risk_score=0.28,
+                        recall_probability=0.72,
+                        model_name="half_life_baseline",
+                        model_version="v1.0.0-baseline",
+                        feature_snapshot_json='{"time_since_revision_hours": 24.0, "accuracy": 0.75, "confidence_mean": 3.75, "attempt_count": 4, "revision_count": 1}',
+                        target_horizon_hours=72.0
+                    ))
+
         if existing_attempts == 0:
             print("Seeding student practice attempts, revision sessions, and recall assessments...")
 
@@ -445,6 +543,47 @@ def seed_database():
                 delay_hours=None,
                 linked_prediction_id=p_rec.id
             ))
+
+            # Scenario D: Concept "Definite Integration" (Mathematics)
+            math_concept = created_concepts.get("Definite Integration")
+            if math_concept:
+                math_qs = created_questions.get("Definite Integration", [])
+                t_math_learn = now - timedelta(days=2)
+                for i, q in enumerate(math_qs[:4]):
+                    db.add(Attempt(
+                        user_id=student.id,
+                        question_id=q.id,
+                        selected_option=q.correct_option if i < 3 else "B",
+                        is_correct=True if i < 3 else (q.correct_option == "B"),
+                        response_time_seconds=18.0 + i * 2.5,
+                        confidence=4 if i < 3 else 3,
+                        attempt_type="practice",
+                        attempted_at=t_math_learn + timedelta(minutes=i * 4)
+                    ))
+
+                # Completed revision session 1 day ago
+                db.add(RevisionSession(
+                    user_id=student.id,
+                    concept_id=math_concept.id,
+                    started_at=now - timedelta(days=1, minutes=20),
+                    completed_at=now - timedelta(days=1),
+                    duration_seconds=1200.0,
+                    revision_type="concept_review",
+                    notes="Reviewed Fundamental Theorem of Calculus, u-substitution bounds, and symmetry integrals."
+                ))
+
+                p_math = Prediction(
+                    user_id=student.id,
+                    concept_id=math_concept.id,
+                    predicted_at=now - timedelta(days=1),
+                    risk_score=0.28,
+                    recall_probability=0.72,
+                    model_name="half_life_baseline",
+                    model_version="v1.0.0-baseline",
+                    feature_snapshot_json='{"time_since_revision_hours": 24.0, "accuracy": 0.75, "confidence_mean": 3.75, "attempt_count": 4, "revision_count": 1}',
+                    target_horizon_hours=72.0
+                )
+                db.add(p_math)
 
             print("Historical study and delayed recall data successfully created.")
 

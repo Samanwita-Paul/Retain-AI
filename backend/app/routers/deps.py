@@ -30,7 +30,12 @@ def get_current_user(
     if not user_id:
         raise credentials_exception
 
-    user = db.query(User).filter(User.id == int(user_id)).first()
+    try:
+        user_id_int = int(user_id)
+        user = db.query(User).filter(User.id == user_id_int).first()
+    except (ValueError, TypeError):
+        user = db.query(User).filter(User.email == str(user_id)).first()
+
     if not user or not user.is_active:
         raise credentials_exception
 

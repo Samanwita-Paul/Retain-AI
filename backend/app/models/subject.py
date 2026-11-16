@@ -31,4 +31,5 @@ class Concept(Base):
     revision_sessions = relationship("RevisionSession", back_populates="concept", cascade="all, delete-orphan")
     predictions = relationship("Prediction", back_populates="concept", cascade="all, delete-orphan")
     recall_tests = relationship("RecallTest", back_populates="concept", cascade="all, delete-orphan")
+    ai_revision_sessions = relationship("AIRevisionSession", back_populates="concept", cascade="all, delete-orphan")
 

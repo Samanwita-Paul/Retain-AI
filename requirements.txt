@@ -1,0 +1,3 @@
+# RETAIN.AI Root Requirements Pointer
+# Directs pip to the complete backend dependencies file
+-r backend/requirements.txt

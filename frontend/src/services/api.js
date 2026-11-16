@@ -27,6 +27,16 @@ async function apiRequest(endpoint, options = {}) {
   const url = `${API_BASE}${endpoint}`;
   const token = authStorage.getToken();
 
+  const isAuthEndpoint =
+    endpoint.startsWith('/auth/login') ||
+    endpoint.startsWith('/auth/register') ||
+    endpoint.startsWith('/auth/dev-bypass');
+
+  // If endpoint requires authentication and there is no token, reject immediately without hitting server
+  if (!token && !isAuthEndpoint) {
+    throw new Error('Not authenticated');
+  }
+
   const headers = {
     'Content-Type': 'application/json',
     ...(options.headers || {}),
@@ -42,10 +52,13 @@ async function apiRequest(endpoint, options = {}) {
   });
 
   if (response.status === 401) {
-    authStorage.clear();
-    // Do not redirect if already on login/register
-    if (!window.location.hash.includes('login') && !window.location.hash.includes('register')) {
-      window.dispatchEvent(new Event('auth_change'));
+    const hadToken = !!authStorage.getToken();
+    if (hadToken) {
+      authStorage.clear();
+      // Only dispatch auth_change if we actually had a valid token that expired
+      if (!window.location.hash.includes('login') && !window.location.hash.includes('register')) {
+        window.dispatchEvent(new Event('auth_change'));
+      }
     }
     const err = await response.json().catch(() => ({ detail: 'Unauthorized' }));
     throw new Error(err.detail || 'Session expired. Please log in again.');
@@ -270,10 +283,68 @@ export const api = {
   getRetentionCurve: () => apiRequest('/analytics/retention-curve'),
   getCalibration: () => apiRequest('/analytics/calibration'),
   getPredictionVsOutcome: () => apiRequest('/analytics/prediction-vs-outcome'),
+  getRecentActivity: (limit = 10) => apiRequest(`/analytics/recent-activity?limit=${limit}`),
 
   // Admin / Research
   getPilotQuality: () => apiRequest('/admin/pilot-quality'),
   trainModels: () => apiRequest('/admin/train-models', { method: 'POST' }),
   getExportUrl: (format = 'json') => `/api/admin/export?format=${format}`,
+
+  // Personalised AI Revision Coach
+  startAICoachSession: (conceptId, sessionMode = 'interactive_coaching', difficultyPreference = 'intermediate', explanationStyle = 'simple', learningNotes = '') =>
+    apiRequest('/ai-coach/sessions', {
+      method: 'POST',
+      body: JSON.stringify({
+        concept_id: conceptId,
+        session_mode: sessionMode,
+        difficulty_preference: difficultyPreference,
+        explanation_style: explanationStyle,
+        learning_notes: learningNotes,
+      }),
+    }),
+
+  getAICoachSession: (sessionId) => apiRequest(`/ai-coach/sessions/${sessionId}`),
+
+  listAICoachSessions: (limit = 20, offset = 0) =>
+    apiRequest(`/ai-coach/sessions?limit=${limit}&offset=${offset}`),
+
+  sendAICoachMessage: (sessionId, message, interactionType = 'user_message', explanationStyle = null, targetDifficulty = null) =>
+    apiRequest(`/ai-coach/sessions/${sessionId}/messages`, {
+      method: 'POST',
+      body: JSON.stringify({
+        message,
+        interaction_type: interactionType,
+        explanation_style: explanationStyle,
+        target_difficulty: targetDifficulty,
+      }),
+    }),
+
+  generateAIPracticeQuestion: (sessionId, difficulty = null) =>
+    apiRequest(`/ai-coach/sessions/${sessionId}/practice/generate`, {
+      method: 'POST',
+      body: JSON.stringify({ difficulty }),
+    }),
+
+  submitAIPracticeAnswer: (sessionId, questionId, answer, confidence = null) =>
+    apiRequest(`/ai-coach/sessions/${sessionId}/practice/submit`, {
+      method: 'POST',
+      body: JSON.stringify({
+        question_id: questionId,
+        answer,
+        confidence,
+      }),
+    }),
+
+  getAIPracticeHint: (sessionId, questionId) =>
+    apiRequest(`/ai-coach/sessions/${sessionId}/practice/${questionId}/hint`),
+
+  completeAICoachSession: (sessionId, notes = '', durationSeconds = 0.0) =>
+    apiRequest(`/ai-coach/sessions/${sessionId}/complete`, {
+      method: 'POST',
+      body: JSON.stringify({
+        notes,
+        duration_seconds: durationSeconds,
+      }),
+    }),
 };
 
