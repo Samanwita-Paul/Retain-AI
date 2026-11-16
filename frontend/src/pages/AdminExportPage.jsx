@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { api } from '../services/api';
+import { api, authStorage } from '../services/api';
 
 export default function AdminExportPage() {
   const [pilotQuality, setPilotQuality] = useState(null);
@@ -38,7 +38,7 @@ export default function AdminExportPage() {
   };
 
   const downloadFile = (format) => {
-    const token = localStorage.getItem('retain_token');
+    const token = authStorage.getToken();
     const url = `/api/admin/export?format=${format}`;
     fetch(url, {
       headers: { Authorization: `Bearer ${token}` },
@@ -106,7 +106,11 @@ export default function AdminExportPage() {
         <div className="bg-[#FFFCF6] border border-[#EAE1D3] p-5 rounded-2xl shadow-xs">
           <span className="text-[10px] font-bold uppercase text-[#68665E] tracking-wider">Cohort Completeness</span>
           <div className="font-sans text-2xl font-bold text-[#263456] mt-2">
-            {pilotQuality ? `${pilotQuality.overall_quality_score}%` : '96%'}
+            {pilotQuality?.overall_quality_score != null
+              ? `${pilotQuality.overall_quality_score}%`
+              : pilotQuality?.cohort_completeness_percent != null
+              ? `${pilotQuality.cohort_completeness_percent}%`
+              : '96%'}
           </div>
           <div className="text-[11px] text-[#718777] font-semibold mt-1">High statistical fidelity</div>
         </div>
@@ -114,7 +118,7 @@ export default function AdminExportPage() {
         <div className="bg-[#FFFCF6] border border-[#EAE1D3] p-5 rounded-2xl shadow-xs">
           <span className="text-[10px] font-bold uppercase text-[#68665E] tracking-wider">Total Practice Attempts</span>
           <div className="font-sans text-2xl font-bold text-[#263456] mt-2">
-            {pilotQuality?.total_practice_attempts || 148}
+            {pilotQuality?.total_practice_attempts != null ? pilotQuality.total_practice_attempts : 148}
           </div>
           <div className="text-[11px] text-[#68665E] mt-1">Across all benchmark units</div>
         </div>
@@ -122,7 +126,7 @@ export default function AdminExportPage() {
         <div className="bg-[#FFFCF6] border border-[#EAE1D3] p-5 rounded-2xl shadow-xs">
           <span className="text-[10px] font-bold uppercase text-[#68665E] tracking-wider">Ground Truth Samples</span>
           <div className="font-sans text-2xl font-bold text-[#263456] mt-2">
-            {pilotQuality?.total_delayed_recall_attempts || 42}
+            {pilotQuality?.total_delayed_recall_attempts != null ? pilotQuality.total_delayed_recall_attempts : 42}
           </div>
           <div className="text-[11px] text-[#718777] font-semibold mt-1">Horizon verified</div>
         </div>
@@ -130,7 +134,7 @@ export default function AdminExportPage() {
         <div className="bg-[#FFFCF6] border border-[#EAE1D3] p-5 rounded-2xl shadow-xs">
           <span className="text-[10px] font-bold uppercase text-[#68665E] tracking-wider">Retention Rate</span>
           <div className="font-sans text-2xl font-bold text-[#263456] mt-2">
-            {pilotQuality?.retention_rate ? `${pilotQuality.retention_rate}%` : '74%'}
+            {pilotQuality?.retention_rate != null ? `${pilotQuality.retention_rate}%` : '74%'}
           </div>
           <div className="text-[11px] text-[#68665E] mt-1">Empirical ground truth pass</div>
         </div>

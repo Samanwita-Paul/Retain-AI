@@ -1,7 +1,8 @@
 {
-  "name": "frontend",
+  "name": "retain-ai-frontend",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
+  "description": "RETAIN.AI - Personalised Learning Retention & AI Revision System Frontend",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -9,9 +10,16 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "katex": "^0.19.1",
+    "lucide-react": "^1.16.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "lucide-react": "^1.16.0"
+    "react-markdown": "^10.1.0",
+    "react-router-dom": "^7.18.5",
+    "recharts": "^3.10.1",
+    "rehype-katex": "^7.0.1",
+    "remark-gfm": "^4.0.1",
+    "remark-math": "^6.0.0"
   },
   "devDependencies": {
     "@types/react": "^19.0.0",

@@ -1,7 +1,16 @@
 """
 Test configuration, database fixtures, and TestClient setup for Retain-AI.
 Uses an isolated in-memory SQLite database with foreign keys enabled for fast, clean testing.
+Cross-platform compatible on Windows, macOS, and Linux.
 """
+import os
+import sys
+
+# Ensure backend root is on sys.path for cross-platform imports without requiring PYTHONPATH env var
+_BACKEND_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+if _BACKEND_DIR not in sys.path:
+    sys.path.insert(0, _BACKEND_DIR)
+
 import pytest
 from sqlalchemy import create_engine, event
 from sqlalchemy.engine import Engine

@@ -16,18 +16,31 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if BASE_DIR not in sys.path:
     sys.path.insert(0, BASE_DIR)
 
+import tempfile
 import numpy as np
 import pandas as pd
-import matplotlib
-matplotlib.use("Agg")  # Non-interactive backend
-import matplotlib.pyplot as plt
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
+
+# Direct matplotlib cache to a cross-platform writable temp directory
+_mpl_temp = os.path.join(tempfile.gettempdir(), "retain_ai_matplotlib")
+try:
+    os.makedirs(_mpl_temp, exist_ok=True)
+except Exception:
+    pass
+os.environ.setdefault("MPLCONFIGDIR", _mpl_temp)
+
+try:
+    import matplotlib
+    matplotlib.use("Agg")  # Non-interactive backend
+    import matplotlib.pyplot as plt
+    HAS_MATPLOTLIB = True
+except ImportError:
+    HAS_MATPLOTLIB = False
+    matplotlib = None
+    plt = None
 
 from app.config import settings
+from app.database import SessionLocal
 from app.models import User, Subject, Concept, Question, Attempt, RevisionSession, Prediction, RecallTest
-from app.ml.pipeline import FEATURE_NAMES, create_logistic_regression_pipeline, create_random_forest_pipeline
-from sklearn.metrics import roc_curve, auc, brier_score_loss, accuracy_score, precision_score, recall_score, f1_score
 
 REPORT_DIR = os.path.join(BASE_DIR, "reports")
 FIGURES_DIR = os.path.join(REPORT_DIR, "figures")
@@ -55,6 +68,15 @@ def setup_plot_style():
 
 def generate_figures(db, tests, attempts, predictions):
     """Generate and save publication figures."""
+    figures = {
+        "fig1": "figures/retention_decay_curve.png",
+        "fig2": "figures/metacognitive_calibration.png",
+        "fig3": "figures/model_benchmark.png",
+        "fig4": "figures/feature_importance.png",
+    }
+    if not HAS_MATPLOTLIB or plt is None:
+        print("[Notice] matplotlib is not installed. Skipping figure PNG generation. To generate figures, install matplotlib.")
+        return figures
     os.makedirs(FIGURES_DIR, exist_ok=True)
     setup_plot_style()
 
@@ -267,6 +289,7 @@ The pilot cohort was conducted with six enrolled participants engaging with curr
 | **Controlled Revision Sessions**| {len(revisions)} Active Sessions ({total_rev_time_min:.1f} min total) | Precision Stopwatch + Structured Notes |
 | **Scheduled Recall Probes** | {len(recall_tests)} Verified Delayed Assessments | Target Horizons: 24h, 48h, 72h, 168h |
 | **Completed Recall Probes** | {len(completed_recalls)} Probes Met Protocol | Evaluated at $S \\ge 70\\%$ Threshold |
+| **Empirical Retention Rate (≥ 70%)** | {len(retained_recalls)} / {len(completed_recalls)} ({len(retained_recalls)/len(completed_recalls)*100.0 if completed_recalls else 0.0:.1f}%) | Ground Truth Benchmark Pass |
 | **Protocol Missingness Rate** | {missingness_rate:.1f}% | Explicitly Tracked (Zero Silent Forgetting Imputation) |
 
 ---
@@ -351,8 +374,6 @@ All artifacts, trained pipelines, database migrations, and raw de-identified int
 
 def main():
     print("[RETAIN.AI] Connecting to research database...")
-    engine = create_engine(settings.DATABASE_URL)
-    SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
     db = SessionLocal()
 
     try:

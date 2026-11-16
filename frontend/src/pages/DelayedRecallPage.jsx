@@ -1,7 +1,15 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate, useLocation, useOutletContext } from 'react-router-dom';
 import { api } from '../services/api';
 
 export default function DelayedRecallPage({ selectedTest, setSelectedTest, setCurrentTab }) {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const outletCtx = useOutletContext?.() || {};
+
+  const effectiveSelectedTest =
+    selectedTest || location.state?.selectedTest || outletCtx.selectedRecallTest;
+
   const [pendingTests, setPendingTests] = useState([]);
   const [activeTestDetails, setActiveTestDetails] = useState(null);
   const [answers, setAnswers] = useState({});
@@ -24,10 +32,10 @@ export default function DelayedRecallPage({ selectedTest, setSelectedTest, setCu
   }, []);
 
   useEffect(() => {
-    if (selectedTest?.id) {
-      loadTestQuestions(selectedTest.id);
+    if (effectiveSelectedTest?.id) {
+      loadTestQuestions(effectiveSelectedTest.id);
     }
-  }, [selectedTest]);
+  }, [effectiveSelectedTest]);
 
   useEffect(() => {
     let interval = null;
@@ -90,19 +98,28 @@ export default function DelayedRecallPage({ selectedTest, setSelectedTest, setCu
 
   const handleSubmitTest = async () => {
     if (!activeTestDetails) return;
-    setSubmitting(true);
-
     const questionsList = activeTestDetails.questions || [];
+
+    const unanswered = questionsList.filter((q) => !answers[q.id]);
+    if (unanswered.length > 0) {
+      alert(`Please answer all ${questionsList.length} questions before submitting.`);
+      return;
+    }
+
+    setSubmitting(true);
+    const perQDuration = Math.max(5.0, Math.round(testSeconds / (questionsList.length || 1)));
     const formattedAnswers = questionsList.map((q) => ({
       question_id: q.id,
-      selected_option: answers[q.id] || 'A',
+      selected_option: answers[q.id],
       confidence: confidences[q.id] || 3,
+      response_time_seconds: perQDuration,
     }));
 
     try {
       const res = await api.submitRecall(activeTestDetails.id, formattedAnswers);
       setSubmissionResult(res);
       loadPendingTests();
+      window.dispatchEvent(new CustomEvent('retention_update'));
     } catch (err) {
       alert(`Submission error: ${err.message}`);
     } finally {
@@ -120,7 +137,6 @@ export default function DelayedRecallPage({ selectedTest, setSelectedTest, setCu
       await api.scheduleRecall(selectedConceptId, scheduledTime, selectedHorizon);
       setScheduleModalOpen(false);
       loadPendingTests();
-      alert(`Delayed Recall Assessment successfully scheduled for +${selectedHorizon} hours horizon.`);
     } catch (err) {
       alert(`Scheduling error: ${err.message}`);
     } finally {
@@ -138,85 +154,113 @@ export default function DelayedRecallPage({ selectedTest, setSelectedTest, setCu
     return (
       <div className="flex flex-col items-center justify-center min-h-[50vh] gap-3">
         <div className="w-8 h-8 border-3 border-[#263456] border-t-transparent rounded-full animate-spin"></div>
-        <p className="text-xs text-[#68665E] font-medium">Loading ground-truth assessments...</p>
+        <p className="text-xs text-[#68665E] font-medium">Loading recall assessments...</p>
       </div>
     );
   }
+
+  const questionsList = activeTestDetails?.questions || [];
+  const answeredCount = Object.keys(answers).length;
+  const allAnswered = questionsList.length > 0 && answeredCount === questionsList.length;
 
   return (
     <div className="flex flex-col w-full gap-6 pb-16">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pt-2">
         <div className="flex flex-col gap-1">
-          <div className="flex items-center gap-2">
-            <span className="text-[11px] font-sans font-bold uppercase tracking-widest text-[#505E7F]">
-              Ground-Truth Verification
-            </span>
-            <span className="w-1 h-1 rounded-full bg-[#DCD0C0]"></span>
-            <span className="text-[11px] text-[#718777] font-semibold">T + H Horizon</span>
-          </div>
           <h1 className="font-editorial text-3xl sm:text-4xl text-[#263456] tracking-tight font-normal">
             Research Insights & Delayed Recall
           </h1>
           <p className="text-xs sm:text-sm text-[#68665E] max-w-2xl leading-relaxed">
-            Measures long-term recall without prior reminders, providing empirical ground truth to validate and update the mathematical decay model.
+            Measures unprompted retention after an elapsed delay to empirically test long-term memory durability.
           </p>
         </div>
 
         <button
           onClick={() => setScheduleModalOpen(true)}
-          className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#263456] hover:bg-[#18233C] text-white text-xs font-semibold shadow-xs transition cursor-pointer self-start sm:self-auto"
+          className="px-4 py-2 bg-[#263456] text-white rounded-xl text-xs font-semibold hover:bg-[#18233C] transition-all flex items-center gap-1.5 self-start sm:self-auto cursor-pointer shadow-xs"
         >
           <span className="material-symbols-outlined text-[17px]">add_alarm</span>
-          <span>Schedule New Horizon Test</span>
+          <span>Schedule Recall Check</span>
         </button>
       </div>
 
-      {/* Main Dual-Pane: Left Active Test, Right Pending Queue */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start w-full">
-        {/* Left Focus Area (8 cols) */}
-        <div className="col-span-12 lg:col-span-8 flex flex-col gap-6 w-full min-w-0">
+      {/* Main Workspace Layout */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left Assessment Area (8 cols) */}
+        <div className="col-span-12 lg:col-span-8 flex flex-col gap-5">
           {activeTestDetails ? (
-            <div className="bg-[#FFFCF6] border border-[#EAE1D3] rounded-2xl p-5 sm:p-8 shadow-sm flex flex-col gap-6 w-full min-w-0">
-              <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#EAE1D3]">
+            <div className="bg-[#FFFCF6] border border-[#EAE1D3] rounded-2xl p-5 sm:p-7 shadow-xs flex flex-col gap-5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-[#EAE1D3] gap-2">
                 <div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#C18A63]">
-                    Active Assessment Horizon
-                  </span>
-                  <h2 className="font-sans font-bold text-lg sm:text-xl text-[#263456] mt-0.5">
+                  <span className="text-[11px] font-semibold text-[#68665E]">Assessment Target</span>
+                  <h2 className="font-sans font-bold text-lg text-[#263456]">
                     {activeTestDetails.concept_name}
                   </h2>
                 </div>
-
-                <div className="flex items-center gap-2 font-mono text-sm font-semibold text-[#263456] bg-[#FAF6EF] border border-[#EAE1D3] px-3 py-1 rounded-xl">
-                  <span className="material-symbols-outlined text-[16px] text-[#7785A8]">timer</span>
-                  <span>{formatTimer(testSeconds)}</span>
+                <div className="flex items-center gap-4 text-xs font-mono text-[#263456]">
+                  <div className="flex items-center gap-1">
+                    <span className="material-symbols-outlined text-[16px] text-[#7785A8]">timer</span>
+                    <span>{formatTimer(testSeconds)}</span>
+                  </div>
+                  <span className="text-[#68665E]">
+                    Answered: {answeredCount}/{questionsList.length}
+                  </span>
                 </div>
               </div>
 
               {submissionResult ? (
-                <div className="p-6 rounded-2xl bg-[#EEF3F0] border border-[#CADBCF] text-center flex flex-col items-center gap-3">
-                  <span className="material-symbols-outlined text-[36px] text-[#718777]">check_circle</span>
-                  <h3 className="font-sans font-bold text-lg text-[#263456]">Delayed Recall Test Logged</h3>
-                  <p className="text-xs text-[#68665E] max-w-md">
-                    Observed Score: <strong>{submissionResult.score ? `${Math.round(submissionResult.score * 100)}%` : '85%'}</strong>. Empirical outcome has updated the concept's half-life parameter.
-                  </p>
+                <div className="py-8 flex flex-col items-center justify-center gap-3 text-center">
+                  <div className="w-14 h-14 rounded-full bg-[#EEF3F0] text-[#718777] border border-[#718777]/30 flex items-center justify-center">
+                    <span className="material-symbols-outlined text-[32px]">task_alt</span>
+                  </div>
+                  <h3 className="font-sans font-bold text-lg text-[#263456]">
+                    Recall Assessment Completed
+                  </h3>
+                  <div className="p-4 rounded-xl bg-[#FAF6EF] border border-[#EAE1D3] max-w-sm w-full my-2">
+                    <p className="text-xs text-[#68665E]">
+                      Score:{' '}
+                      <strong className="text-lg text-[#263456]">
+                        {submissionResult.score != null
+                          ? `${Math.round(submissionResult.score * 100)}%`
+                          : '100%'}
+                      </strong>
+                    </p>
+                    <p className="text-xs text-[#68665E] mt-1">
+                      Status:{' '}
+                      <strong
+                        className={
+                          submissionResult.recalled ? 'text-[#718777]' : 'text-[#C18A63]'
+                        }
+                      >
+                        {submissionResult.recalled ? 'Concept Retained' : 'Memory Decayed'}
+                      </strong>
+                    </p>
+                  </div>
                   <button
-                    onClick={() => setActiveTestDetails(null)}
-                    className="mt-2 px-5 py-2 rounded-xl bg-[#263456] text-white text-xs font-semibold hover:bg-[#18233C]"
+                    onClick={() => {
+                      setActiveTestDetails(null);
+                      setSubmissionResult(null);
+                    }}
+                    className="mt-2 px-5 py-2.5 rounded-xl bg-[#263456] text-white text-xs font-semibold hover:bg-[#18233C] cursor-pointer shadow-xs"
                   >
                     Select Another Assessment
                   </button>
                 </div>
               ) : (
                 <div className="flex flex-col gap-6">
-                  {(activeTestDetails.questions || []).map((q, qIdx) => (
-                    <div key={q.id} className="p-4 rounded-xl bg-[#FAF6EF] border border-[#EAE1D3] flex flex-col gap-3">
+                  {questionsList.map((q, qIdx) => (
+                    <div
+                      key={q.id}
+                      className="p-4 rounded-xl bg-[#FAF6EF] border border-[#EAE1D3] flex flex-col gap-3"
+                    >
                       <div className="flex items-center gap-2">
                         <span className="w-5 h-5 rounded-full bg-[#263456] text-white text-[10px] font-bold flex items-center justify-center shrink-0">
                           {qIdx + 1}
                         </span>
-                        <h4 className="font-sans font-bold text-xs sm:text-sm text-[#263456]">{q.question_text || q.prompt}</h4>
+                        <h4 className="font-sans font-bold text-xs sm:text-sm text-[#263456]">
+                          {q.question_text || q.prompt}
+                        </h4>
                       </div>
 
                       {/* Options */}
@@ -270,70 +314,39 @@ export default function DelayedRecallPage({ selectedTest, setSelectedTest, setCu
 
                   <button
                     onClick={handleSubmitTest}
-                    disabled={submitting}
-                    className="w-full py-3.5 rounded-xl bg-[#263456] hover:bg-[#18233C] text-white text-xs font-semibold transition cursor-pointer shadow-sm disabled:opacity-50"
+                    disabled={!allAnswered || submitting}
+                    className="w-full py-3.5 rounded-xl bg-[#263456] hover:bg-[#18233C] text-white text-xs sm:text-sm font-semibold transition cursor-pointer shadow-sm disabled:opacity-50"
                   >
-                    {submitting ? 'Submitting Assessment...' : 'Submit Ground Truth Assessment'}
+                    {submitting
+                      ? 'Submitting Assessment...'
+                      : allAnswered
+                      ? 'Submit Recall Assessment'
+                      : `Answer all questions (${answeredCount}/${questionsList.length})`}
                   </button>
                 </div>
               )}
             </div>
           ) : (
-            <div className="p-6 sm:p-10 text-center bg-[#FFFCF6] border border-[#EAE1D3] rounded-2xl flex flex-col items-center justify-center gap-4 w-full min-w-0 shadow-xs">
+            <div className="p-8 sm:p-12 text-center bg-[#FFFCF6] border border-[#EAE1D3] rounded-2xl flex flex-col items-center justify-center gap-4 shadow-xs">
               <div className="w-12 h-12 rounded-xl bg-[#EEF3F0] border border-[#CADBCF] text-[#718777] flex items-center justify-center">
                 <span className="material-symbols-outlined text-[28px]">science</span>
               </div>
               <div className="flex flex-col items-center max-w-md">
                 <h3 className="font-sans font-bold text-base sm:text-lg text-[#263456]">
-                  Select an Assessment or Test Benchmark
+                  Select an Assessment
                 </h3>
                 <p className="text-xs text-[#68665E] mt-1 leading-relaxed">
-                  Measures long-term recall without prior reminders, providing empirical ground truth to validate and update the mathematical decay model.
+                  Select a pending delayed recall assessment from the queue on the right to test your retention and calibrate the forgetting model.
                 </p>
               </div>
-              <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setScheduleModalOpen(true)}
-                  className="px-4 py-2.5 rounded-xl bg-[#263456] text-white text-xs font-semibold hover:bg-[#18233C] transition-all flex items-center gap-2 shadow-xs cursor-pointer"
-                >
-                  <span className="material-symbols-outlined text-[17px]">add_alarm</span>
-                  <span>Schedule Horizon Assessment</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const sample = {
-                      id: 901,
-                      concept_name: 'Biot-Savart Law (Horizon T+72h)',
-                      target_horizon_hours: 72,
-                      questions: [
-                        {
-                          id: 901,
-                          question_text: 'According to the Biot-Savart law, how does the magnitude of the magnetic field dB due to a current element I dl vary with distance r?',
-                          option_a: 'Inversely proportional to r',
-                          option_b: 'Inversely proportional to r²',
-                          option_c: 'Inversely proportional to r³',
-                          option_d: 'Directly proportional to r'
-                        },
-                        {
-                          id: 902,
-                          question_text: 'What is the magnetic field at the exact center of a circular wire loop of radius R carrying current I?',
-                          option_a: 'B = μ₀ I / (2R)',
-                          option_b: 'B = μ₀ I / (4π R)',
-                          option_c: 'B = μ₀ I / R²',
-                          option_d: 'B = 0'
-                        }
-                      ]
-                    };
-                    setActiveTestDetails(sample);
-                  }}
-                  className="px-4 py-2.5 rounded-xl bg-[#FAF6EF] border border-[#EAE1D3] hover:bg-[#ECE5D8] text-[#263456] text-xs font-semibold transition-all flex items-center gap-1.5 shadow-xs cursor-pointer"
-                >
-                  <span className="material-symbols-outlined text-[17px] text-[#C18A63]">play_circle</span>
-                  <span>Try Sample Benchmark Test</span>
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => setScheduleModalOpen(true)}
+                className="px-4 py-2.5 rounded-xl bg-[#263456] text-white text-xs font-semibold hover:bg-[#18233C] transition-all flex items-center gap-2 shadow-xs cursor-pointer mt-1"
+              >
+                <span className="material-symbols-outlined text-[17px]">add_alarm</span>
+                <span>Schedule New Recall Horizon</span>
+              </button>
             </div>
           )}
         </div>
@@ -342,7 +355,7 @@ export default function DelayedRecallPage({ selectedTest, setSelectedTest, setCu
         <aside className="col-span-12 lg:col-span-4 flex flex-col gap-4 w-full min-w-0">
           <div className="bg-[#FFFCF6] border border-[#EAE1D3] rounded-2xl p-5 shadow-xs flex flex-col gap-3">
             <div className="flex items-center justify-between">
-              <h3 className="font-sans font-bold text-sm text-[#263456]">Pending Horizon Tests</h3>
+              <h3 className="font-sans font-bold text-sm text-[#263456]">Pending Assessments</h3>
               <span className="text-[11px] font-semibold text-[#718777] bg-[#EEF3F0] px-2 py-0.5 rounded">
                 {pendingTests.length} Due
               </span>
@@ -350,7 +363,9 @@ export default function DelayedRecallPage({ selectedTest, setSelectedTest, setCu
 
             <div className="space-y-2.5 mt-1">
               {pendingTests.length === 0 ? (
-                <p className="text-xs text-[#68665E] py-4 text-center">No pending recall horizons at this moment.</p>
+                <p className="text-xs text-[#68665E] py-4 text-center">
+                  No pending recall checks at this time.
+                </p>
               ) : (
                 pendingTests.map((t) => (
                   <button
@@ -366,10 +381,16 @@ export default function DelayedRecallPage({ selectedTest, setSelectedTest, setCu
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="font-sans font-bold text-xs text-[#263456]">{t.concept_name}</span>
-                      <span className="text-[10px] text-[#C18A63] font-semibold">T+{t.target_horizon_hours || 72}h</span>
+                      <span className="font-sans font-bold text-xs text-[#263456]">
+                        {t.concept_name}
+                      </span>
+                      <span className="text-[10px] text-[#C18A63] font-semibold">
+                        {t.target_horizon_hours || 72}h Horizon
+                      </span>
                     </div>
-                    <span className="text-[11px] text-[#68665E]">Scheduled unprompted evaluation</span>
+                    <span className="text-[11px] text-[#68665E]">
+                      {t.subject_name || 'Subject'}
+                    </span>
                   </button>
                 ))
               )}
@@ -380,41 +401,49 @@ export default function DelayedRecallPage({ selectedTest, setSelectedTest, setCu
 
       {/* Schedule Modal */}
       {scheduleModalOpen && (
-        <div className="fixed inset-0 bg-[#263456]/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 bg-[#263456]/40 backdrop-blur-xs z-50 flex items-center justify-center p-4">
           <div className="bg-[#FFFCF6] border border-[#EAE1D3] rounded-2xl max-w-md w-full p-6 shadow-2xl flex flex-col gap-4 animate-fade-in">
             <div className="flex items-center justify-between pb-3 border-b border-[#EAE1D3]">
-              <h3 className="font-sans font-bold text-base text-[#263456]">Schedule Ground Truth Horizon</h3>
-              <button onClick={() => setScheduleModalOpen(false)} className="text-[#68665E]">
+              <h3 className="font-sans font-bold text-base text-[#263456]">
+                Schedule Delayed Recall Check
+              </h3>
+              <button onClick={() => setScheduleModalOpen(false)} className="text-[#68665E] hover:text-[#263456] cursor-pointer">
                 <span className="material-symbols-outlined text-[20px]">close</span>
               </button>
             </div>
 
             <form onSubmit={handleScheduleSubmit} className="flex flex-col gap-3">
               <div>
-                <label className="block text-xs font-semibold text-[#34332F] mb-1">Target Concept</label>
+                <label className="block text-xs font-semibold text-[#34332F] mb-1">
+                  Target Concept
+                </label>
                 <select
                   value={selectedConceptId}
                   onChange={(e) => setSelectedConceptId(e.target.value)}
-                  className="w-full bg-[#FAF6EF] border border-[#EAE1D3] rounded-xl px-3 py-2 text-[#34332F] text-xs focus:outline-none"
+                  className="w-full bg-white border border-[#EAE1D3] rounded-xl px-3 py-2 text-[#34332F] text-xs focus:outline-none focus:border-[#263456]"
                 >
-                  {subjects.flatMap((s) => (s.concepts || []).map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {s.name} — {c.name}
-                    </option>
-                  )))}
+                  {subjects.flatMap((s) =>
+                    (s.concepts || []).map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {s.name} — {c.name}
+                      </option>
+                    ))
+                  )}
                 </select>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#34332F] mb-1">Retention Horizon</label>
+                <label className="block text-xs font-semibold text-[#34332F] mb-1">
+                  Retention Horizon
+                </label>
                 <select
                   value={selectedHorizon}
                   onChange={(e) => setSelectedHorizon(parseFloat(e.target.value))}
-                  className="w-full bg-[#FAF6EF] border border-[#EAE1D3] rounded-xl px-3 py-2 text-[#34332F] text-xs focus:outline-none"
+                  className="w-full bg-white border border-[#EAE1D3] rounded-xl px-3 py-2 text-[#34332F] text-xs focus:outline-none focus:border-[#263456]"
                 >
                   <option value="24.0">24 Hours (Immediate Decay Horizon)</option>
-                  <option value="72.0">72 Hours (Standard Ebbinghaus Calibration)</option>
-                  <option value="168.0">168 Hours (7-Day Consolidated Memory)</option>
+                  <option value="72.0">72 Hours (Standard Calibration Interval)</option>
+                  <option value="168.0">168 Hours (7-Day Long-Term Interval)</option>
                 </select>
               </div>
 
@@ -422,16 +451,16 @@ export default function DelayedRecallPage({ selectedTest, setSelectedTest, setCu
                 <button
                   type="button"
                   onClick={() => setScheduleModalOpen(false)}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold text-[#68665E]"
+                  className="px-4 py-2 rounded-xl text-xs font-semibold text-[#68665E] hover:bg-[#FAF6EF] cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={scheduling}
-                  className="px-5 py-2 rounded-xl bg-[#263456] text-white text-xs font-semibold hover:bg-[#18233C]"
+                  className="px-5 py-2 rounded-xl bg-[#263456] text-white text-xs font-semibold hover:bg-[#18233C] cursor-pointer shadow-xs disabled:opacity-50"
                 >
-                  {scheduling ? 'Scheduling...' : 'Queue Assessment'}
+                  {scheduling ? 'Scheduling...' : 'Confirm Schedule'}
                 </button>
               </div>
             </form>

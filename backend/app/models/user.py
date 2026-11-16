@@ -21,4 +21,5 @@ class User(Base):
     revision_sessions = relationship("RevisionSession", back_populates="user", cascade="all, delete-orphan")
     predictions = relationship("Prediction", back_populates="user", cascade="all, delete-orphan")
     recall_tests = relationship("RecallTest", back_populates="user", cascade="all, delete-orphan")
+    ai_revision_sessions = relationship("AIRevisionSession", back_populates="user", cascade="all, delete-orphan")
 

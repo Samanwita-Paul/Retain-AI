@@ -13,6 +13,7 @@ class AnalyticsSummary(BaseModel):
     concepts_high_risk: int
     concepts_moderate_risk: int
     concepts_low_risk: int
+    daily_retention_rate: Optional[float] = None
 
 
 class RetentionCurvePoint(BaseModel):
