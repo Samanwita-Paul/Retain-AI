@@ -7,7 +7,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://retain-ai-backend.vercel.app/api/:path*"
+      "destination": "/api/index.py"
     },
     {
       "source": "/(.*)",

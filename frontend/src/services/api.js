@@ -3,10 +3,7 @@
  * Handles authenticated API interactions with automatic Bearer token injection.
  */
 
-const API_BASE = (
-  import.meta.env.VITE_API_URL ||
-  (import.meta.env.PROD ? 'https://retain-ai-backend.vercel.app/api' : '/api')
-).replace(/\/+$/, '');
+const API_BASE = (import.meta.env.VITE_API_URL || '/api').replace(/\/+$/, '');
 
 export const authStorage = {
   getToken: () => localStorage.getItem('retain_token'),

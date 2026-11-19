@@ -1,5 +1,5 @@
 """Configuration settings for Retain-AI backend."""
-from typing import List, Optional
+from typing import Optional
 from pydantic_settings import BaseSettings, SettingsConfigDict
 import os
 
@@ -22,15 +22,15 @@ class Settings(BaseSettings):
     DATABASE_URL: str = f"sqlite:///{_DEFAULT_DB_FILE.replace(os.sep, '/')}"
     
     # CORS Origins
-    CORS_ORIGINS: List[str] = [
-        "https://retain-ai.vercel.app",
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
-        "http://localhost:8000",
-        "http://127.0.0.1:8000",
-    ]
+    CORS_ORIGINS: str = (
+        "https://retain-ai-study.vercel.app,"
+        "http://localhost:5173,"
+        "http://127.0.0.1:5173,"
+        "http://localhost:3000,"
+        "http://127.0.0.1:3000,"
+        "http://localhost:8000,"
+        "http://127.0.0.1:8000"
+    )
     
     # Memory modeling parameters
     DEFAULT_HALF_LIFE_HOURS: float = 72.0
