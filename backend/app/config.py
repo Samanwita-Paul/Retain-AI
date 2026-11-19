@@ -14,15 +14,16 @@ class Settings(BaseSettings):
     SECRET_KEY: str = "retain_ai_insecure_development_secret_key_change_in_production"
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7  # 7 days
-    HOST: str = "127.0.0.1"
+    HOST: str = "0.0.0.0"
     PORT: int = 8000
-    DEBUG: bool = True
+    DEBUG: bool = False
     
     # Database URL: absolute path to backend/database/retain.db (normalized forward slashes for cross-platform SQLite)
     DATABASE_URL: str = f"sqlite:///{_DEFAULT_DB_FILE.replace(os.sep, '/')}"
     
     # CORS Origins
     CORS_ORIGINS: List[str] = [
+        "https://retain-ai.vercel.app",
         "http://localhost:5173",
         "http://127.0.0.1:5173",
         "http://localhost:3000",

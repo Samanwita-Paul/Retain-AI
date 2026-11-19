@@ -39,7 +39,7 @@ export default function AdminExportPage() {
 
   const downloadFile = (format) => {
     const token = authStorage.getToken();
-    const url = `/api/admin/export?format=${format}`;
+    const url = api.getExportUrl(format);
     fetch(url, {
       headers: { Authorization: `Bearer ${token}` },
     })

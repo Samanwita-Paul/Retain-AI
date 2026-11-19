@@ -3,7 +3,10 @@
  * Handles authenticated API interactions with automatic Bearer token injection.
  */
 
-const API_BASE = '/api';
+const API_BASE = (
+  import.meta.env.VITE_API_URL ||
+  (import.meta.env.PROD ? 'https://retain-ai-backend.vercel.app/api' : '/api')
+).replace(/\/+$/, '');
 
 export const authStorage = {
   getToken: () => localStorage.getItem('retain_token'),
@@ -288,7 +291,7 @@ export const api = {
   // Admin / Research
   getPilotQuality: () => apiRequest('/admin/pilot-quality'),
   trainModels: () => apiRequest('/admin/train-models', { method: 'POST' }),
-  getExportUrl: (format = 'json') => `/api/admin/export?format=${format}`,
+  getExportUrl: (format = 'json') => `${API_BASE}/admin/export?format=${format}`,
 
   // Personalised AI Revision Coach
   startAICoachSession: (conceptId, sessionMode = 'interactive_coaching', difficultyPreference = 'intermediate', explanationStyle = 'simple', learningNotes = '') =>
